@@ -1,0 +1,4 @@
+1=HORÁRIO DE FUNCIONAMENTO: Segunda a Sexta, das 08h00 às 18h00. Sábados, das 08h00 às 12h00.
+2=SERVIÇOS DISPONÍVEIS: Atendimento ao público, conferência de pedidos, encomendas e suporte administrativo.
+3=CANAIS OFICIAIS: Telefone/WhatsApp: (62) 3200-0000 | E-mail: atendimento@instituicao.com.br
+4=PROCEDIMENTOS INTERNOS: Solicitações feitas até 14h são processadas no mesmo dia.

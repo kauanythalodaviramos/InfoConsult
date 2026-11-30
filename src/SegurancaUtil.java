@@ -9,35 +9,43 @@ import java.util.Base64;
 public class SegurancaUtil {
     private static final byte[] KEY_BYTES = "PI3_SEGURANCA_26".getBytes(StandardCharsets.UTF_8);
     private static final String ALGORITMO = "AES/CBC/PKCS5Padding";
+    private static final int TAMANHO_IV = 16;
 
     public static String criptografar(String textoPlano) throws Exception {
-        byte[] iv = new byte[16];
-        new SecureRandom().nextBytes(iv);
-        IvParameterSpec ivSpec = new IvParameterSpec(iv);
+        if (textoPlano == null || textoPlano.isEmpty()) {
+            throw new IllegalArgumentException("Conteúdo inválido para cifragem.");
+        }
 
-        SecretKeySpec chave = new SecretKeySpec(KEY_BYTES, "AES");
+        byte[] iv = new byte[TAMANHO_IV];
+        new SecureRandom().nextBytes(iv);
+
         Cipher cipher = Cipher.getInstance(ALGORITMO);
-        cipher.init(Cipher.ENCRYPT_MODE, chave, ivSpec);
+        cipher.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(KEY_BYTES, "AES"), new IvParameterSpec(iv));
 
         byte[] textoCifrado = cipher.doFinal(textoPlano.getBytes(StandardCharsets.UTF_8));
+        byte[] pacoteCompleto = new byte[TAMANHO_IV + textoCifrado.length];
 
-        // Concatena IV (16 bytes) + texto cifrado para envio seguro
-        byte[] pacoteCompleto = new byte[iv.length + textoCifrado.length];
-        System.arraycopy(iv, 0, pacoteCompleto, 0, iv.length);
-        System.arraycopy(textoCifrado, 0, pacoteCompleto, iv.length, textoCifrado.length);
+        System.arraycopy(iv, 0, pacoteCompleto, 0, TAMANHO_IV);
+        System.arraycopy(textoCifrado, 0, pacoteCompleto, TAMANHO_IV, textoCifrado.length);
 
         return Base64.getEncoder().encodeToString(pacoteCompleto);
     }
 
     public static String descriptografar(String pacoteBase64) throws Exception {
+        if (pacoteBase64 == null || pacoteBase64.isBlank()) {
+            throw new IllegalArgumentException("Pacote vazio ou nulo recebido.");
+        }
+
         byte[] pacoteCompleto = Base64.getDecoder().decode(pacoteBase64);
+        if (pacoteCompleto.length <= TAMANHO_IV) {
+            throw new IllegalArgumentException("Pacote cifrado corrompido ou incompleto.");
+        }
 
-        byte[] iv = Arrays.copyOfRange(pacoteCompleto, 0, 16);
-        byte[] textoCifrado = Arrays.copyOfRange(pacoteCompleto, 16, pacoteCompleto.length);
+        byte[] iv = Arrays.copyOfRange(pacoteCompleto, 0, TAMANHO_IV);
+        byte[] textoCifrado = Arrays.copyOfRange(pacoteCompleto, TAMANHO_IV, pacoteCompleto.length);
 
-        SecretKeySpec chave = new SecretKeySpec(KEY_BYTES, "AES");
         Cipher cipher = Cipher.getInstance(ALGORITMO);
-        cipher.init(Cipher.DECRYPT_MODE, chave, new IvParameterSpec(iv));
+        cipher.init(Cipher.DECRYPT_MODE, new SecretKeySpec(KEY_BYTES, "AES"), new IvParameterSpec(iv));
 
         return new String(cipher.doFinal(textoCifrado), StandardCharsets.UTF_8);
     }
